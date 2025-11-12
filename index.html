@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-br">
+<meta charset="utf-8">
+<title>Moderação com TensorFlow.js</title>
+
+<h3>Moderação de Chat (IA local)</h3>
+<textarea id="txt" rows="3" style="width:100%">Digite algo...</textarea><br>
+<button id="btn" disabled>Checar</button>
+<p id="out">Carregando modelo...</p>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/toxicity@1.2.2"></script>
+<script>
+(async () => {
+  await tf.setBackend('webgl').catch(()=>tf.setBackend('cpu'));
+  await tf.ready();
+
+  const model = await toxicity.load(0.85, ['toxicity']);
+  const txt = document.getElementById('txt');
+  const out = document.getElementById('out');
+  const btn = document.getElementById('btn');
+  out.textContent = 'Modelo pronto ✔️'; btn.disabled = false;
+
+  const posProb = (probs) => {
+    if (probs && typeof probs.dataSync === 'function') return probs.dataSync()[1] || 0;
+    if (Array.isArray(probs)) return probs[1] || 0;
+    return (probs && probs[1]) || 0;
+  };
+
+  btn.onclick = async () => {
+    const text = txt.value.trim(); if (!text) return;
+    const preds = await model.classify([text]);
+    const res = preds[0].results[0];
+    const score = posProb(res.probabilities);
+    const pct = (score * 100).toFixed(1);
+    out.textContent = `Toxicidade: ${pct}% ${res.match ? '⚠️ (bloquear)' : '✅ (ok)'}`;
+  };
+})();
+</script>
+</html>
